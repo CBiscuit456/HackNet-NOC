@@ -1053,7 +1053,7 @@ def collect_and_store():
                 if db_down == 0.0: downtime_updates.append((now, uid))
                 
                 is_suppressed = False
-                alert_body = f"🚨 <b>SYSTEM OFFLINE</b> 🚨\n\n<b>Entity:</b> {name}\n<b>Type:</b> {e_type.upper()}"
+                alert_body = f"🚨 <b>CRITICAL SYSTEM OUTAGE</b> 🚨\n\n<b>Entity:</b> {name}\n<b>Type:</b> {e_type.upper()}"
                 log_trigger = f"Service went offline."
                 
                 if parent_uid and current_status.get(parent_uid) == 'stopped':
@@ -1061,9 +1061,7 @@ def collect_and_store():
                 else:
                     if uid in parent_offline_map and len(parent_offline_map[uid]) > 0:
                         affected = parent_offline_map[uid]
-                        affected_str = ", ".join(affected[:5])
-                        if len(affected) > 5:
-                            affected_str += f" (+{len(affected)-5} more)"
+                        affected_str = ", ".join(affected)
                         alert_body += f"\n\n<b>Cascading Impact:</b>\n{len(affected)} dependent services are unreachable as a result.\n<i>└ {affected_str}</i>"
                         log_trigger += " (Cascading Impact Event)"
                     

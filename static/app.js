@@ -150,7 +150,8 @@ function nocApp() {
                     
                     this.piholeLoaded = Object.keys(this.pihole).length > 0;
                     const ps = (this.pihole.status || '').toLowerCase();
-                    this.piholeActive = ['enabled', 'active', 'blocking'].includes(ps) || (this.pihole.queries_today > 0);
+                    const piholeTarget = this.targets.find(t => t.uid.startsWith('pihole_'));
+                    this.piholeActive = (piholeTarget && piholeTarget.status === 'running') && (['enabled', 'active', 'blocking'].includes(ps) || (this.pihole.queries_today > 0));
 
                     // Parse Host Data (Proxmox or ESXi)
                     const hosts = this.targets.filter(t => t.entity_type === 'host');
