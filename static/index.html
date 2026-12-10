@@ -4,588 +4,642 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HackNet Command Center</title>
-    
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
+
+    <script src="/static/vendor/tailwindcss.js"></script>
+    <script defer src="/static/vendor/alpine.min.js"></script>
+    <script src="/static/vendor/chart.umd.min.js"></script>
+
     <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body class="flex flex-col md:flex-row" x-data="nocApp()" x-init="initApp()" @fullscreenchange.window="isDisplayMode = !!document.fullscreenElement" x-cloak>
 
     <!-- LOADING SCREEN OVERLAY -->
-    <div x-show="isLoading" 
-         x-transition:leave="transition ease-in duration-700" 
-         x-transition:leave-start="opacity-100" 
+    <div x-show="isLoading"
+         x-transition:leave="transition ease-in duration-600"
+         x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
          class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black">
         <div class="absolute inset-0 bg-[url('/static/boot_logo.jpeg')] bg-cover bg-center opacity-20"></div>
         <div class="absolute inset-0 bg-black/70 backdrop-blur-md"></div>
-        
+
         <div class="relative z-10 flex flex-col items-center animate-pulse">
-            <img src="/static/boot_logo.jpeg" class="w-32 h-32 md:w-40 md:h-40 rounded-full border-2 border-neon-green shadow-[0_0_40px_rgba(57,255,20,0.4)] mb-6 object-cover">
+            <img src="/static/boot_logo.jpeg" class="w-28 h-28 md:w-36 md:h-36 rounded-full border-2 border-neon-green shadow-[0_0_40px_rgba(57,255,20,0.4)] mb-6 object-cover">
             <h1 class="text-4xl md:text-6xl font-black text-white tracking-tighter drop-shadow-lg mb-2">
                 HACKNET <span class="text-neon-green">NOC</span>
             </h1>
-            <p class="text-zinc-400 font-mono text-xs md:text-sm uppercase tracking-[0.3em] mb-12 font-bold">Your HomeLab, Monitored!</p>
+            <p class="text-zinc-400 font-mono text-xs md:text-sm uppercase tracking-[0.3em] font-bold">Your HomeLab, Monitored!</p>
         </div>
     </div>
 
-    <!-- BACKGROUND -->
+    <!-- BACKGROUND WATERMARK -->
     <div class="fixed inset-0 z-0 bg-[url('/static/boot_logo.jpeg')] bg-cover bg-center bg-no-repeat opacity-10 mix-blend-screen pointer-events-none"></div>
 
     <!-- FLOATING EXIT DISPLAY BUTTON -->
     <button x-show="isDisplayMode" x-transition.opacity @click="toggleDisplayMode()" class="fixed bottom-6 right-6 z-50 px-5 py-3 bg-black/80 backdrop-blur-md border border-zinc-700 text-zinc-300 hover:text-white hover:border-neon-green rounded-full text-xs font-black uppercase tracking-widest shadow-2xl flex items-center gap-2 transition-all cursor-pointer">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2V8z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4"></path></svg>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
         Exit Display Mode
     </button>
 
     <!-- ========================================== -->
     <!-- MOBILE TOP HEADER (Hidden on Desktop)      -->
     <!-- ========================================== -->
-    <div x-show="!isDisplayMode" class="md:hidden w-full glass-panel border-b border-zinc-800/80 flex justify-between items-center p-4 shrink-0 relative z-40">
-        <div>
-            <h1 class="text-xl font-black text-white tracking-tighter drop-shadow-lg">
-                HACKNET <span class="text-neon-green">NOC</span>
-            </h1>
-            <p class="text-zinc-500 font-mono text-[9px] mt-1 uppercase tracking-[0.2em] font-bold">v3.0.0 LVE</p>
+    <header x-show="!isDisplayMode" class="md:hidden w-full glass-panel border-b border-zinc-800/80 flex justify-between items-center px-4 py-3 shrink-0 relative z-40">
+        <div class="flex items-center gap-2.5">
+            <div class="w-2.5 h-2.5 rounded-full shrink-0" :class="isMuted ? 'bg-amber-500' : 'bg-neon-green animate-pulse'"></div>
+            <div>
+                <h1 class="text-lg font-black text-white tracking-tighter leading-none">
+                    HACKNET <span class="text-neon-green">NOC</span>
+                </h1>
+                <p class="text-zinc-500 font-mono text-[9px] mt-0.5 uppercase tracking-[0.2em] font-bold" x-text="sysTime"></p>
+            </div>
         </div>
-        <!-- Mobile Quick Actions -->
-        <div class="flex items-center gap-3">
-            <button @click="toggleDisplayMode()" class="w-9 h-9 flex items-center justify-center rounded-full bg-cyan-950/40 border border-cyan-900/50 text-cyan-400 shadow-inner">
+        <div class="flex items-center gap-2">
+            <button @click="toggleDisplayMode()" class="w-9 h-9 flex items-center justify-center rounded-lg bg-cyan-950/40 border border-cyan-900/50 text-cyan-400" title="Display Mode">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
             </button>
-            <a href="/admin" class="w-9 h-9 flex items-center justify-center rounded-full bg-zinc-900/60 border border-zinc-700 text-zinc-300 hover:text-neon-green shadow-inner">
-                <svg class="w-4 h-4 text-current" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            <a href="/admin" class="h-9 px-3 flex items-center justify-center gap-1.5 rounded-lg bg-zinc-900/70 border border-zinc-700 text-zinc-300 hover:text-neon-green text-[10px] font-black uppercase tracking-widest">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                Admin
             </a>
         </div>
-    </div>
+    </header>
 
     <!-- ========================================== -->
     <!-- DESKTOP SIDEBAR (Hidden on Mobile)         -->
     <!-- ========================================== -->
-    <div x-show="!isDisplayMode" class="hidden md:flex w-64 glass-panel border-r border-zinc-800/80 flex-col shrink-0 relative z-30 h-full transition-all duration-300">
-        <div class="p-6 border-b border-zinc-800/80">
-            <div>
-                <h1 class="text-2xl font-black text-white tracking-tighter drop-shadow-lg">
-                    HACKNET <span class="text-neon-green">NOC</span>
-                </h1>
-                <p class="text-zinc-500 font-mono text-[9px] mt-1 uppercase tracking-[0.2em] font-bold">v3.0.0 LVE Live Matrix</p>
-            </div>
+    <aside x-show="!isDisplayMode" class="hidden md:flex w-60 glass-panel border-r border-zinc-800/80 flex-col shrink-0 relative z-30 h-full">
+        <div class="px-6 py-5 border-b border-zinc-800/80">
+            <h1 class="text-2xl font-black text-white tracking-tighter drop-shadow-lg">
+                HACKNET <span class="text-neon-green">NOC</span>
+            </h1>
+            <p class="text-zinc-500 font-mono text-[9px] mt-1 uppercase tracking-[0.22em] font-bold">v3.1.0 Live Matrix</p>
         </div>
 
         <nav class="flex-1 overflow-y-auto py-4 flex flex-col gap-1 px-3">
-            <button @click="activeView = 'overview'; scrollToGrid()" class="nav-item w-full text-left px-4 py-3 rounded font-black text-xs uppercase tracking-widest flex items-center gap-3 text-zinc-400" :class="activeView === 'overview' ? 'active' : ''">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+            <button @click="activeView = 'overview'; scrollToGrid()" class="nav-item w-full text-left px-3.5 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-3 text-zinc-400" :class="activeView === 'overview' ? 'active' : ''">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
                 Fleet Overview
             </button>
-            <button @click="activeView = 'compute'; scrollToGrid()" class="nav-item w-full text-left px-4 py-3 rounded font-black text-xs uppercase tracking-widest flex items-center gap-3 text-zinc-400" :class="activeView === 'compute' ? 'active' : ''">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path></svg>
-                Compute & VMs
+            <button @click="activeView = 'compute'; scrollToGrid()" class="nav-item w-full text-left px-3.5 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-3 text-zinc-400" :class="activeView === 'compute' ? 'active' : ''">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path></svg>
+                Compute &amp; VMs
             </button>
-            <button @click="activeView = 'storage'; scrollToGrid()" class="nav-item w-full text-left px-4 py-3 rounded font-black text-xs uppercase tracking-widest flex items-center gap-3 text-zinc-400" :class="activeView === 'storage' ? 'active' : ''">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+            <button @click="activeView = 'storage'; scrollToGrid()" class="nav-item w-full text-left px-3.5 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-3 text-zinc-400" :class="activeView === 'storage' ? 'active' : ''">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
                 Storage Arrays
             </button>
-            <button @click="activeView = 'apps'; scrollToGrid()" class="nav-item w-full text-left px-4 py-3 rounded font-black text-xs uppercase tracking-widest flex items-center gap-3 text-zinc-400" :class="activeView === 'apps' ? 'active' : ''">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg>
-                Apps & Network
+            <button @click="activeView = 'apps'; scrollToGrid()" class="nav-item w-full text-left px-3.5 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-3 text-zinc-400" :class="activeView === 'apps' ? 'active' : ''">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg>
+                Apps &amp; Network
             </button>
-            <button @click="activeView = 'games'; scrollToGrid()" class="nav-item w-full text-left px-4 py-3 rounded font-black text-xs uppercase tracking-widest flex items-center gap-3 text-zinc-400" :class="activeView === 'games' ? 'active' : ''">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <button @click="activeView = 'games'; scrollToGrid()" class="nav-item w-full text-left px-3.5 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-3 text-zinc-400" :class="activeView === 'games' ? 'active' : ''">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 Game Fleet
             </button>
-            
-            <div class="mt-4 mb-2 border-t border-zinc-800/80 mx-4"></div>
-            
-            <button @click="activeView = 'dormant'; scrollToGrid()" class="nav-item w-full text-left px-4 py-3 rounded font-black text-xs uppercase tracking-widest flex items-center gap-3 text-zinc-500 hover:text-zinc-300" :class="activeView === 'dormant' ? 'bg-white/5 text-white border-r-2 border-white' : ''">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                Dormant & Paused
+
+            <div class="my-3 border-t border-zinc-800/80 mx-2"></div>
+
+            <button @click="activeView = 'dormant'; scrollToGrid()" class="nav-item w-full text-left px-3.5 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-between text-zinc-500 hover:text-zinc-300" :class="activeView === 'dormant' ? 'bg-white/5 text-white border-r-2 border-white' : ''">
+                <span class="flex items-center gap-3">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Dormant
+                </span>
+                <span x-show="fleetStatus.paused > 0" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400" x-text="fleetStatus.paused"></span>
             </button>
         </nav>
 
-        <div class="p-6 border-t border-zinc-800/80 mt-auto">
-            <button @click="toggleDisplayMode()" class="w-full px-4 py-3 bg-cyan-950/30 border border-cyan-900/50 text-cyan-500 hover:bg-cyan-500/20 hover:text-white rounded text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 mb-3 backdrop-blur-md">
+        <div class="p-4 border-t border-zinc-800/80 mt-auto space-y-2.5">
+            <button @click="toggleDisplayMode()" class="w-full px-3.5 py-2.5 bg-cyan-950/30 border border-cyan-900/50 text-cyan-400 hover:bg-cyan-500/20 hover:text-white rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
                 Display Mode
             </button>
-            <a href="/admin" class="w-full px-4 py-3 bg-zinc-900/50 border border-zinc-700 text-zinc-400 hover:text-neon-green hover:border-neon-green rounded text-[10px] font-black uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2 backdrop-blur-md">
-                <svg class="w-4 h-4 text-current" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            <a href="/admin" class="w-full px-3.5 py-2.5 bg-zinc-900/60 border border-zinc-700 text-zinc-300 hover:text-neon-green hover:border-neon-green rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                 Admin Console
             </a>
         </div>
-    </div>
+    </aside>
 
-    <!-- MAIN CONTENT AREA -->
-    <div class="flex-1 flex flex-col relative z-20 h-full overflow-hidden">
-        
-        <!-- HEADER (Time & Status) -->
-        <div class="px-4 md:px-10 py-3 md:py-6 flex justify-between items-center border-b border-zinc-800/30 shrink-0 bg-black/20">
-            <h2 class="text-sm md:text-xl font-black text-white uppercase tracking-widest md:block" x-text="viewTitle"></h2>
-            <div class="flex items-center gap-3 text-[10px] md:text-xs lg:text-sm font-mono text-zinc-400 font-bold uppercase tracking-widest justify-end">
-                <span class="flex items-center gap-2 hidden md:flex">
-                    <div class="w-2.5 h-2.5 rounded-full bg-neon-green animate-pulse" x-show="!isMuted"></div>
-                    <div class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)]" x-show="isMuted"></div>
-                    <span class="text-white" x-text="isMuted ? 'ALERTS MUTED' : 'SYSTEM LIVE'"></span>
+    <!-- ========================================== -->
+    <!-- MAIN CONTENT AREA                          -->
+    <!-- ========================================== -->
+    <main class="flex-1 flex flex-col relative z-20 h-full overflow-hidden">
+
+        <!-- DESKTOP HEADER BAR -->
+        <div class="hidden md:flex px-6 lg:px-8 py-4 justify-between items-center border-b border-zinc-800/40 shrink-0 bg-black/25 gap-4">
+            <div class="flex items-center gap-4">
+                <h2 class="text-lg font-black text-white uppercase tracking-widest" x-text="viewTitle"></h2>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border flex items-center gap-1.5"
+                      :class="isMuted ? 'bg-amber-950/40 border-amber-600/40 text-amber-400' : 'bg-emerald-950/40 border-neon-green/30 text-neon-green'">
+                    <span class="w-1.5 h-1.5 rounded-full" :class="isMuted ? 'bg-amber-400' : 'bg-neon-green animate-pulse'"></span>
+                    <span x-text="isMuted ? 'Alerts Muted' : 'System Live'"></span>
                 </span>
-                <span class="text-zinc-700 hidden md:inline">//</span>
-                <span class="text-white" x-text="'TIME: ' + sysTime"></span>
+            </div>
+            <div class="flex items-center gap-4">
+                <div x-show="!isDisplayMode && activeView !== 'dormant'" class="relative">
+                    <input type="text" x-model="searchQuery" placeholder="Filter nodes..." class="dark-input rounded-full py-1.5 pl-4 pr-8 text-xs font-mono w-48 lg:w-60">
+                    <button x-show="searchQuery" @click="searchQuery = ''" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white text-sm leading-none">&times;</button>
+                </div>
+                <span class="text-xs font-mono text-zinc-300 font-bold tracking-widest" x-text="sysTime"></span>
             </div>
         </div>
 
-        <!-- MAIN SCROLL CONTAINER -->
-        <!-- Note: We use top-[-1rem] on the sticky nav below to negate the pt-4 padding here and snap flush. -->
-        <div class="flex-1 overflow-y-auto custom-scroll px-4 pt-4 pb-6 md:p-6 lg:p-8 xl:p-10 flex flex-col">
-            
-            <!-- THE UNIFIED DYNAMIC HUD (Permanent Anchorage) -->
-            <div class="hud-panel rounded-xl mb-6 md:mb-8 shrink-0 flex flex-col xl:flex-row w-full z-20 overflow-hidden divide-y md:divide-y xl:divide-y-0 md:divide-x divide-zinc-800/80">
-                
-                <!-- STATIC PANEL 1: FLEET HEALTH -->
-                <div class="w-full xl:w-1/6 p-4 md:p-6 lg:p-8 flex flex-row md:flex-col justify-between items-center md:items-start bg-black/20">
-                    <div>
-                        <h2 class="text-[10px] lg:text-xs 2xl:text-sm font-black text-zinc-500 tracking-[0.2em] uppercase mb-0 md:mb-1">Fleet Health</h2>
-                        <div class="text-2xl md:text-4xl lg:text-5xl 2xl:text-6xl font-black font-mono text-white drop-shadow-md mt-0 md:mt-1 2xl:mt-3 leading-none" x-text="fleetStatus.online + '/' + fleetStatus.totalActive"></div>
+        <!-- SCROLLABLE WORKSPACE -->
+        <div class="flex-1 overflow-y-auto custom-scroll px-3.5 pt-3.5 pb-8 md:p-6 lg:p-8 flex flex-col gap-5 md:gap-6">
+
+            <!-- ========================================== -->
+            <!-- MOBILE COMPACT 2x2 GLANCEABLE HUD          -->
+            <!-- ========================================== -->
+            <section class="md:hidden grid grid-cols-2 gap-2.5 shrink-0">
+                <!-- Tile 1: Fleet -->
+                <div class="hud-card rounded-xl p-3 border-b-2 border-b-neon-green/70 flex flex-col justify-between">
+                    <span class="text-[9px] font-black text-zinc-500 uppercase tracking-[0.18em]">Fleet Health</span>
+                    <div class="flex items-baseline justify-between mt-1">
+                        <span class="text-2xl font-black font-mono text-white leading-none" x-text="fleetStatus.online + '/' + fleetStatus.totalActive"></span>
+                        <span class="text-[9px] font-mono font-bold uppercase"
+                              :class="fleetStatus.offline > 0 ? 'text-red-400' : (fleetStatus.alerts > 0 ? 'text-amber-400' : 'text-neon-green')"
+                              x-text="fleetStatus.offline > 0 ? (fleetStatus.offline + ' OFF') : (fleetStatus.alerts > 0 ? (fleetStatus.alerts + ' ALR') : 'OK')"></span>
                     </div>
-                    <!-- FIX: Added w-full so justify-between functions correctly on desktop -->
-                    <div class="w-full flex flex-row md:flex-col gap-3 md:gap-2 mt-0 md:mt-6 text-[9px] md:text-[10px] md:text-xs 2xl:text-sm font-mono font-bold uppercase tracking-widest text-right md:text-left">
-                        <div class="flex justify-between items-center text-red-500" x-show="fleetStatus.offline > 0">
-                            <span class="hidden md:inline">Offline</span><span class="md:hidden">OFF:</span> <span class="ml-1 md:ml-0" x-text="fleetStatus.offline"></span>
+                </div>
+                <!-- Tile 2: WAN -->
+                <div class="hud-card rounded-xl p-3 border-b-2 flex flex-col justify-between" :class="wanStatus === 'stopped' ? 'border-b-red-500 bg-red-950/30' : 'border-b-neon-green/70'">
+                    <span class="text-[9px] font-black text-zinc-500 uppercase tracking-[0.18em] truncate" x-text="wanName"></span>
+                    <div class="flex items-baseline justify-between mt-1">
+                        <span class="text-2xl font-black font-mono leading-none"
+                              :class="wanStatus === 'pending' ? 'text-amber-400 text-base' : (wanStatus === 'stopped' ? 'text-red-500 text-lg' : 'text-neon-green')"
+                              x-text="wanStatus === 'pending' ? 'WAIT' : (wanStatus === 'stopped' ? 'OFFLINE' : wanPing + 'ms')"></span>
+                        <span x-show="wanStatus === 'running'" class="text-[9px] font-mono text-zinc-400" x-text="wanLoss + '%'"></span>
+                    </div>
+                </div>
+                <!-- Tile 3: Primary Host -->
+                <div class="hud-card rounded-xl p-3 flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-[9px] font-black text-zinc-500 uppercase tracking-[0.15em] truncate" x-text="hostName === 'NO HOST' ? 'Compute' : hostName"></span>
+                        <span class="w-2 h-2 rounded-full shrink-0" :class="hostStatus === 'running' ? 'bg-neon-green' : (hostStatus === 'stopped' ? 'bg-red-500' : 'bg-amber-400')"></span>
+                    </div>
+                    <div class="font-mono text-[11px] font-bold text-zinc-300 mt-1.5 flex items-center gap-2" x-show="hostStatus === 'running'">
+                        <span>CPU <span class="text-white" x-text="formatCpu(hostCpu)"></span></span>
+                        <span class="text-zinc-700">·</span>
+                        <span>RAM <span class="text-white" x-text="hostMemUsed.toFixed(1) + 'G'"></span></span>
+                    </div>
+                    <div class="font-mono text-[10px] font-bold text-zinc-500 mt-1.5 uppercase" x-show="hostStatus !== 'running'" x-text="hostStatus === 'stopped' ? 'OFFLINE' : 'PENDING'"></div>
+                </div>
+                <!-- Tile 4: Dynamic 4th Metric -->
+                <div class="hud-card rounded-xl p-3 flex flex-col justify-between">
+                    <span class="text-[9px] font-black text-zinc-500 uppercase tracking-[0.15em] truncate" x-text="mobileFourthTile.label"></span>
+                    <div class="flex items-baseline justify-between mt-1 gap-1">
+                        <span class="text-lg font-black font-mono leading-none truncate" :class="mobileFourthTile.color" x-text="mobileFourthTile.value"></span>
+                        <span class="text-[9px] font-mono text-zinc-400 truncate" x-text="mobileFourthTile.sub"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- DESKTOP BALANCED HUD RIBBON                -->
+            <!-- ========================================== -->
+            <section class="hidden md:grid md:grid-cols-2 xl:flex xl:flex-row gap-4 shrink-0 z-20">
+
+                <!-- HUD 1: FLEET HEALTH -->
+                <div class="hud-card rounded-xl p-5 xl:w-[17%] border-b-2 border-b-neon-green flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-[10px] font-black text-zinc-500 tracking-[0.2em] uppercase">Fleet Health</h3>
+                        <div class="text-4xl 2xl:text-5xl font-black font-mono text-white mt-2 leading-none" x-text="fleetStatus.online + '/' + fleetStatus.totalActive"></div>
+                    </div>
+                    <div class="mt-5 pt-3 border-t border-zinc-800/70 space-y-1.5 text-[11px] font-mono font-bold uppercase tracking-wider">
+                        <div class="flex justify-between text-red-400" x-show="fleetStatus.offline > 0">
+                            <span>Offline</span><span x-text="fleetStatus.offline"></span>
                         </div>
-                        <div class="flex justify-between items-center text-amber-500" x-show="fleetStatus.alerts > 0">
-                            <span class="hidden md:inline">Alerts</span><span class="md:hidden">ALR:</span> <span class="ml-1 md:ml-0" x-text="fleetStatus.alerts"></span>
+                        <div class="flex justify-between text-amber-400" x-show="fleetStatus.alerts > 0">
+                            <span>Alerts</span><span x-text="fleetStatus.alerts"></span>
                         </div>
-                        <div class="flex justify-between items-center text-neon-green" x-show="fleetStatus.offline === 0 && fleetStatus.alerts === 0">
-                            <span>Nominal</span> <span class="hidden md:inline">OK</span>
+                        <div class="flex justify-between text-neon-green" x-show="fleetStatus.offline === 0 && fleetStatus.alerts === 0">
+                            <span>Status</span><span>Nominal</span>
                         </div>
-                        <div class="hidden md:flex justify-between items-center text-zinc-600 border-t border-zinc-800/80 pt-2 mt-1" x-show="fleetStatus.paused > 0">
-                            <span>Dormant</span> <span x-text="fleetStatus.paused"></span>
+                        <div class="flex justify-between text-zinc-500" x-show="fleetStatus.paused > 0">
+                            <span>Dormant</span><span x-text="fleetStatus.paused"></span>
                         </div>
                     </div>
                 </div>
 
-                <!-- STATIC PANEL 2: WAN ROUTING -->
-                <div class="w-full xl:w-1/4 p-4 md:p-6 lg:p-8 flex flex-col relative overflow-hidden bg-black/20" :class="wanStatus === 'stopped' ? 'bg-red-950/20' : ''">
-                    <div class="flex flex-row md:flex-col justify-between items-center md:items-start z-10 w-full h-full">
-                        <div>
-                            <h2 class="text-[10px] lg:text-xs 2xl:text-sm font-black text-zinc-500 tracking-[0.2em] uppercase" x-text="wanName"></h2>
-                            <div class="font-black font-mono mt-0 md:mt-1 2xl:mt-3 drop-shadow-md leading-none" 
-                                 :class="wanStatus === 'pending' ? 'text-amber-500 animate-pulse text-lg md:text-2xl lg:text-3xl 2xl:text-4xl' : (wanStatus === 'stopped' ? 'text-red-500 text-2xl md:text-4xl lg:text-5xl 2xl:text-6xl' : 'text-neon-green text-2xl md:text-4xl lg:text-5xl 2xl:text-6xl')" 
-                                 x-text="wanStatus === 'pending' ? 'AWAITING DATA' : (wanStatus === 'stopped' ? 'OFFLINE' : wanPing + ' ms')"></div>
-                        </div>
-                        <div x-show="wanStatus === 'running'" class="flex md:gap-4 mt-0 md:mt-auto md:pt-6 text-[9px] md:text-[10px] lg:text-xs 2xl:text-sm font-mono font-bold uppercase tracking-widest text-zinc-500 w-auto md:w-full justify-between gap-3">
-                            <div><span class="hidden md:inline">JITTER:</span><span class="md:hidden">JIT:</span> <span class="text-white" x-text="wanJitter + 'ms'"></span></div>
-                            <div><span class="hidden md:inline">LOSS:</span><span class="md:hidden">PKT:</span> <span :class="wanLoss > 0 ? 'text-amber-500 animate-pulse' : 'text-white'" x-text="wanLoss + '%'"></span></div>
-                        </div>
+                <!-- HUD 2: WAN ROUTING -->
+                <div class="hud-card rounded-xl p-5 xl:w-[23%] border-b-2 flex flex-col justify-between relative overflow-hidden" :class="wanStatus === 'stopped' ? 'border-b-red-500 bg-red-950/25' : 'border-b-neon-green'">
+                    <div class="relative z-10">
+                        <h3 class="text-[10px] font-black text-zinc-500 tracking-[0.2em] uppercase truncate" x-text="wanName"></h3>
+                        <div class="font-black font-mono mt-2 leading-none"
+                             :class="wanStatus === 'pending' ? 'text-amber-400 animate-pulse text-2xl' : (wanStatus === 'stopped' ? 'text-red-500 text-4xl' : 'text-neon-green text-4xl 2xl:text-5xl')"
+                             x-text="wanStatus === 'pending' ? 'AWAITING DATA' : (wanStatus === 'stopped' ? 'OFFLINE' : wanPing + ' ms')"></div>
                     </div>
-                    <!-- Hidden Chart on Mobile -->
-                    <div class="absolute bottom-0 left-0 w-full h-1/2 opacity-30 z-0 pointer-events-none hidden md:block" x-show="wanStatus !== 'pending'">
+                    <div x-show="wanStatus === 'running'" class="relative z-10 mt-5 pt-3 border-t border-zinc-800/60 flex justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">
+                        <span>JIT <span class="text-white" x-text="wanJitter + 'ms'"></span></span>
+                        <span>LOSS <span :class="wanLoss > 0 ? 'text-amber-400 animate-pulse' : 'text-white'" x-text="wanLoss + '%'"></span></span>
+                    </div>
+                    <div class="absolute bottom-0 left-0 w-full h-1/2 opacity-25 z-0 pointer-events-none" x-show="wanStatus !== 'pending'">
                         <canvas id="wanChart"></canvas>
                     </div>
                 </div>
 
-                <!-- DYNAMIC HUD 1: HYPERVISOR CORE -->
-                <div x-show="hasPriority('compute')" class="flex-1 w-full xl:w-auto p-4 md:p-6 lg:p-8 flex flex-col justify-between relative overflow-hidden">
-                    <div class="flex justify-between items-start w-full">
-                        <div>
-                            <h2 class="text-[10px] lg:text-xs 2xl:text-sm font-black text-zinc-500 tracking-[0.2em] uppercase mb-0 md:mb-1">Compute Core</h2>
-                            <div class="text-lg md:text-2xl lg:text-4xl 2xl:text-5xl font-black uppercase tracking-wider drop-shadow leading-none mt-1 md:mt-0" 
-                                 :class="hostName === 'NO HOST' ? 'text-amber-500 animate-pulse' : 'text-white'" 
+                <!-- DYNAMIC HUD: COMPUTE CORE -->
+                <div x-show="hasPriority('compute')" class="hud-card rounded-xl p-5 xl:flex-[1.35] border-b-2 border-b-neon-green flex flex-col justify-between">
+                    <div class="flex justify-between items-start gap-3">
+                        <div class="min-w-0">
+                            <h3 class="text-[10px] font-black text-zinc-500 tracking-[0.2em] uppercase">Compute Core</h3>
+                            <div class="text-2xl lg:text-3xl font-black uppercase tracking-tight leading-tight mt-1 truncate"
+                                 :class="hostName === 'NO HOST' ? 'text-amber-400 animate-pulse' : 'text-white'"
                                  x-text="hostName === 'NO HOST' ? 'AWAITING DATA' : hostName"></div>
                         </div>
-                        <div class="text-right flex flex-col items-end">
-                            <span class="text-[8px] md:text-[9px] 2xl:text-xs font-mono font-black tracking-[0.1em] uppercase px-2 py-0.5 md:px-3 md:py-1 rounded border mb-1 md:mb-2 shadow-inner"
-                                  :class="hostName === 'NO HOST' ? 'bg-amber-900/30 text-amber-500 border-amber-500/30' : (hostStatus === 'running' ? 'bg-[#39ff14]/10 text-neon-green border-neon-green/30' : 'bg-red-900/30 text-red-400 border-red-500/30')"
-                                  x-text="hostName === 'NO HOST' ? 'PENDING' : (hostStatus === 'stopped' ? 'CRITICAL OFFLINE' : 'NOMINAL')"></span>
-                            <span class="hidden md:block text-[10px] lg:text-xs 2xl:text-sm font-mono text-zinc-400 font-bold uppercase tracking-widest" x-show="hostStatus === 'running'">UP: <span class="text-white" x-text="formatUptime(hostUptime)"></span></span>
+                        <div class="text-right shrink-0">
+                            <span class="text-[9px] font-mono font-black tracking-widest uppercase px-2.5 py-0.5 rounded border inline-block"
+                                  :class="hostName === 'NO HOST' ? 'bg-amber-900/30 text-amber-400 border-amber-500/30' : (hostStatus === 'running' ? 'bg-[#39ff14]/10 text-neon-green border-neon-green/30' : 'bg-red-900/30 text-red-400 border-red-500/30')"
+                                  x-text="hostName === 'NO HOST' ? 'PENDING' : (hostStatus === 'stopped' ? 'OFFLINE' : 'NOMINAL')"></span>
+                            <div class="text-[10px] font-mono text-zinc-400 font-bold uppercase mt-1.5" x-show="hostStatus === 'running'">
+                                UP <span class="text-white" x-text="formatUptime(hostUptime)"></span>
+                            </div>
                         </div>
-                    </div>
-                    
-                    <!-- Mobile Dense Text Summary -->
-                    <div class="md:hidden mt-2 mb-2 font-mono text-[10px] font-bold" x-show="hostStatus === 'running'">
-                        <span class="text-zinc-500">CPU:</span> <span class="text-white" x-text="Math.round(hostCpu) + '%'"></span> <span class="mx-1 text-zinc-700">|</span>
-                        <span class="text-zinc-500">RAM:</span> <span class="text-white" x-text="hostMemUsed.toFixed(1) + 'G'"></span> <span class="mx-1 text-zinc-700">|</span>
-                        <span class="text-zinc-500">DSK:</span> <span class="text-white" x-text="Math.round((hostDiskUsed / Math.max(hostDiskTotal, 1)) * 100) + '%'"></span>
                     </div>
 
-                    <!-- Desktop Dials -->
-                    <div class="hidden md:flex flex-col md:flex-row justify-between items-center w-full mt-10 xl:mt-auto" x-show="hostStatus === 'running'">
-                        <div class="flex gap-6 2xl:gap-10 w-full md:w-auto mb-4 md:mb-0 justify-center">
+                    <div class="flex items-center justify-between gap-4 mt-4 pt-2" x-show="hostStatus === 'running'">
+                        <div class="flex items-center gap-4 lg:gap-6">
                             <div class="flex flex-col items-center">
-                                <div class="dial w-16 h-16 lg:w-20 lg:h-20 2xl:w-24 2xl:h-24 bg-black mb-2.5 shadow-[0_5px_15px_rgba(0,0,0,0.5)] border border-zinc-900" :style="getDialGradient(hostCpu, getCpuColor(hostCpu, hostCpuThresh))">
-                                    <span class="relative z-10 text-sm lg:text-base 2xl:text-xl font-mono font-bold text-white drop-shadow-md" x-text="Math.round(hostCpu) + '%'"></span>
+                                <div class="dial w-16 h-16 2xl:w-20 2xl:h-20 bg-black border border-zinc-800 shadow-inner" :style="getDialGradient(hostCpu, getCpuColor(hostCpu, hostCpuThresh))">
+                                    <span class="relative z-10 text-xs 2xl:text-sm font-mono font-bold text-white" x-text="formatCpu(hostCpu)"></span>
                                 </div>
-                                <span class="text-[9px] lg:text-[10px] 2xl:text-xs font-black text-zinc-500 tracking-widest uppercase">CPU</span>
+                                <span class="text-[9px] font-black text-zinc-500 tracking-widest uppercase mt-1.5">CPU</span>
                             </div>
                             <div class="flex flex-col items-center">
-                                <div class="dial w-16 h-16 lg:w-20 lg:h-20 2xl:w-24 2xl:h-24 bg-black mb-2.5 shadow-[0_5px_15px_rgba(0,0,0,0.5)] border border-zinc-900" :style="getDialGradient((hostMemUsed / Math.max(hostMemTotal, 1)) * 100, getRamColor((hostMemUsed / Math.max(hostMemTotal, 1)) * 100, hostMemThresh))">
-                                    <span class="relative z-10 text-xs lg:text-sm 2xl:text-lg font-mono font-bold text-white drop-shadow-md" x-text="hostMemUsed.toFixed(1) + 'G'"></span>
+                                <div class="dial w-16 h-16 2xl:w-20 2xl:h-20 bg-black border border-zinc-800 shadow-inner" :style="getDialGradient((hostMemUsed / Math.max(hostMemTotal, 1)) * 100, getRamColor((hostMemUsed / Math.max(hostMemTotal, 1)) * 100, hostMemThresh))">
+                                    <span class="relative z-10 text-[11px] 2xl:text-xs font-mono font-bold text-white" x-text="hostMemUsed.toFixed(1) + 'G'"></span>
                                 </div>
-                                <span class="text-[9px] lg:text-[10px] 2xl:text-xs font-black text-zinc-500 tracking-widest uppercase">RAM</span>
+                                <span class="text-[9px] font-black text-zinc-500 tracking-widest uppercase mt-1.5">RAM</span>
                             </div>
                             <div class="flex flex-col items-center">
-                                <div class="dial w-16 h-16 lg:w-20 lg:h-20 2xl:w-24 2xl:h-24 bg-black mb-2.5 shadow-[0_5px_15px_rgba(0,0,0,0.5)] border border-zinc-900" :style="getDialGradient((hostDiskUsed / Math.max(hostDiskTotal, 1)) * 100, getRamColor((hostDiskUsed / Math.max(hostDiskTotal, 1)) * 100, hostMemThresh))">
-                                    <span class="relative z-10 text-sm lg:text-base 2xl:text-xl font-mono font-bold text-white drop-shadow-md" x-text="Math.round((hostDiskUsed / Math.max(hostDiskTotal, 1)) * 100) + '%'"></span>
+                                <div class="dial w-16 h-16 2xl:w-20 2xl:h-20 bg-black border border-zinc-800 shadow-inner" :style="getDialGradient((hostDiskUsed / Math.max(hostDiskTotal, 1)) * 100, getRamColor((hostDiskUsed / Math.max(hostDiskTotal, 1)) * 100, hostMemThresh))">
+                                    <span class="relative z-10 text-xs 2xl:text-sm font-mono font-bold text-white" x-text="Math.round((hostDiskUsed / Math.max(hostDiskTotal, 1)) * 100) + '%'"></span>
                                 </div>
-                                <span class="text-[9px] lg:text-[10px] 2xl:text-xs font-black text-zinc-500 tracking-widest uppercase">ROOT</span>
+                                <span class="text-[9px] font-black text-zinc-500 tracking-widest uppercase mt-1.5">ROOT</span>
                             </div>
                         </div>
-                        
-                        <div class="flex flex-col gap-2.5 text-right pb-1 w-full md:w-auto text-center md:text-right">
-                            <!-- FIX: Use formatSpeed() to allow Kbps scaling on idle endpoints -->
-                            <div class="flex items-center justify-center md:justify-end gap-2 text-xs lg:text-sm 2xl:text-base font-mono font-bold uppercase tracking-widest">
-                                <svg class="w-4 h-4 2xl:w-5 2xl:h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
-                                <span class="text-zinc-500">RX: <span class="text-white" x-text="formatSpeed(hostRx)"></span></span>
+                        <div class="flex flex-col gap-1.5 text-right font-mono text-[11px] font-bold uppercase shrink-0">
+                            <div class="flex items-center justify-end gap-1.5 text-zinc-400">
+                                <span class="text-cyan-400">↓</span> RX <span class="text-white" x-text="formatSpeed(hostRx)"></span>
                             </div>
-                            <div class="flex items-center justify-center md:justify-end gap-2 text-xs lg:text-sm 2xl:text-base font-mono font-bold uppercase tracking-widest">
-                                <svg class="w-4 h-4 2xl:w-5 2xl:h-5 text-fuchsia-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
-                                <span class="text-zinc-500">TX: <span class="text-white" x-text="formatSpeed(hostTx)"></span></span>
+                            <div class="flex items-center justify-end gap-1.5 text-zinc-400">
+                                <span class="text-fuchsia-400">↑</span> TX <span class="text-white" x-text="formatSpeed(hostTx)"></span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- DYNAMIC HUD 2: STORAGE ARRAYS -->
-                <div x-show="hasPriority('storage')" class="flex-1 w-full xl:w-auto p-4 md:p-6 lg:p-8 flex flex-col justify-between">
-                    <div class="flex justify-between items-center md:items-start md:block">
-                        <h2 class="text-[10px] lg:text-xs 2xl:text-sm font-black text-zinc-500 tracking-[0.2em] uppercase mb-0 md:mb-1">Storage Fleet</h2>
-                        <div class="text-xl md:text-3xl lg:text-4xl 2xl:text-5xl font-black font-mono mt-0 md:mt-1 2xl:mt-3 leading-none" 
-                             :class="storageAgg.total > 0 ? 'text-white' : 'text-amber-500 animate-pulse'" 
+                <!-- DYNAMIC HUD: STORAGE FLEET -->
+                <div x-show="hasPriority('storage')" class="hud-card rounded-xl p-5 xl:flex-1 border-b-2 border-b-neon-green flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-[10px] font-black text-zinc-500 tracking-[0.2em] uppercase">Storage Fleet</h3>
+                        <div class="text-2xl lg:text-3xl font-black font-mono mt-2 leading-none"
+                             :class="storageAgg.total > 0 ? 'text-white' : 'text-amber-400 animate-pulse'"
                              x-text="storageAgg.total > 0 ? (formatStorage(storageAgg.used) + ' / ' + formatStorage(storageAgg.total)) : 'AWAITING DATA'"></div>
                     </div>
-                    <div class="hidden md:flex items-center justify-between mt-6 xl:mt-auto" x-show="storageAgg.total > 0">
-                        <div class="w-full bg-black/60 rounded-full h-4 overflow-hidden border border-zinc-800 shadow-inner mr-4">
-                            <div class="h-full rounded-full transition-all duration-1000" :style="`width: ${storageAgg.percent}%; background: ${getRamColor(storageAgg.percent, 90)}`"></div>
+                    <div class="flex items-center gap-3 mt-5" x-show="storageAgg.total > 0">
+                        <div class="flex-1 bg-black/60 rounded-full h-3 overflow-hidden border border-zinc-800">
+                            <div class="h-full rounded-full transition-all duration-700" :style="`width: ${storageAgg.percent}%; background: ${getRamColor(storageAgg.percent, 90)}`"></div>
                         </div>
-                        <span class="text-xl lg:text-2xl font-mono font-black" :style="`color: ${getRamColor(storageAgg.percent, 90)}`" x-text="storageAgg.percent.toFixed(1) + '%'"></span>
+                        <span class="text-lg font-mono font-black" :style="`color: ${getRamColor(storageAgg.percent, 90)}`" x-text="storageAgg.percent.toFixed(1) + '%'"></span>
                     </div>
                 </div>
 
-                <!-- DYNAMIC HUD 3: DNS SINKHOLE -->
-                <div x-show="hasPriority('dns')" class="flex-1 w-full xl:w-auto p-4 md:p-6 lg:p-8 flex justify-between items-center relative overflow-hidden" :class="!piholeLoaded ? 'bg-amber-950/20' : ''">
-                    <div class="flex flex-col justify-between h-full z-10 w-full pr-4">
-                        <div class="flex justify-between items-center md:items-start md:block">
-                            <h2 class="text-[10px] lg:text-xs 2xl:text-sm font-black text-zinc-500 tracking-[0.2em] uppercase">DNS Sinkhole</h2>
-                            <div class="text-xl md:text-2xl lg:text-3xl 2xl:text-4xl font-black font-mono mt-0 md:mt-1 2xl:mt-3 leading-none" 
-                                 :class="!piholeLoaded ? 'text-amber-500 animate-pulse' : (piholeActive ? 'text-neon-green' : 'text-red-500')" 
+                <!-- DYNAMIC HUD: DNS SINKHOLE -->
+                <div x-show="hasPriority('dns')" class="hud-card rounded-xl p-5 xl:flex-1 border-b-2 flex items-center justify-between gap-4" :class="!piholeLoaded ? 'border-b-amber-500 bg-amber-950/15' : (piholeActive ? 'border-b-neon-green' : 'border-b-red-500')">
+                    <div class="flex flex-col justify-between h-full flex-1 min-w-0">
+                        <div>
+                            <h3 class="text-[10px] font-black text-zinc-500 tracking-[0.2em] uppercase">DNS Sinkhole</h3>
+                            <div class="text-2xl lg:text-3xl font-black font-mono mt-1.5 leading-none"
+                                 :class="!piholeLoaded ? 'text-amber-400 animate-pulse' : (piholeActive ? 'text-neon-green' : 'text-red-500')"
                                  x-text="!piholeLoaded ? 'AWAITING DATA' : (piholeActive ? 'ACTIVE' : 'OFFLINE')"></div>
                         </div>
-                        <div class="hidden md:block mt-auto font-mono space-y-3 pt-6" x-show="piholeLoaded">
-                            <div class="flex justify-between text-xs lg:text-sm 2xl:text-base uppercase font-black tracking-widest text-zinc-500">
-                                <span>Gravity:</span> <span class="text-white" x-text="(pihole.domains_blocked || 0).toLocaleString()"></span>
-                            </div>
-                            <div class="flex justify-between text-xs lg:text-sm 2xl:text-base uppercase font-black tracking-widest text-zinc-500">
-                                <span>Total:</span> <span class="text-white" x-text="(pihole.queries_today || 0).toLocaleString()"></span>
-                            </div>
-                            <div class="flex justify-between text-xs lg:text-sm 2xl:text-base uppercase font-black tracking-widest text-zinc-500">
-                                <span>Blocked:</span> <span class="text-neon-green" x-text="(pihole.ads_blocked || 0).toLocaleString()"></span>
-                            </div>
+                        <div class="mt-4 pt-2 border-t border-zinc-800/60 font-mono text-[11px] font-bold uppercase space-y-1 text-zinc-400" x-show="piholeLoaded">
+                            <div class="flex justify-between"><span>Gravity</span><span class="text-white" x-text="(pihole.domains_blocked || 0).toLocaleString()"></span></div>
+                            <div class="flex justify-between"><span>Queries</span><span class="text-white" x-text="(pihole.queries_today || 0).toLocaleString()"></span></div>
+                            <div class="flex justify-between"><span>Blocked</span><span class="text-neon-green" x-text="(pihole.ads_blocked || 0).toLocaleString()"></span></div>
                         </div>
                     </div>
-                    <div class="hidden md:flex dial w-20 h-20 lg:w-24 lg:h-24 2xl:w-32 2xl:h-32 bg-black shadow-[0_5px_15px_rgba(0,0,0,0.5)] border border-zinc-900 z-10 shrink-0" :style="getDialGradient(pihole.ads_percentage || 0, '#39ff14')" x-show="piholeLoaded">
-                        <div class="relative z-10 flex flex-col items-center justify-center">
-                            <span class="text-base lg:text-xl 2xl:text-2xl font-black font-mono text-white leading-none drop-shadow-md" x-text="Math.round(pihole.ads_percentage || 0) + '%'"></span>
-                        </div>
+                    <div class="dial w-20 h-20 2xl:w-24 2xl:h-24 bg-black border border-zinc-800 shrink-0" :style="getDialGradient(pihole.ads_percentage || 0, '#39ff14')" x-show="piholeLoaded">
+                        <span class="relative z-10 text-base 2xl:text-lg font-black font-mono text-white" x-text="Math.round(pihole.ads_percentage || 0) + '%'"></span>
                     </div>
                 </div>
 
-                <!-- DYNAMIC HUD 4: DOCKER FLEET -->
-                <div x-show="hasPriority('docker')" class="flex-1 w-full xl:w-auto p-4 md:p-6 lg:p-8 flex flex-col justify-between relative overflow-hidden">
-                    <div class="flex justify-between items-center md:items-start md:block">
-                        <h2 class="text-[10px] lg:text-xs 2xl:text-sm font-black text-zinc-500 tracking-[0.2em] uppercase mb-0 md:mb-1">Docker Fleet</h2>
-                        <div class="text-xl md:text-3xl lg:text-4xl font-black font-mono mt-0 md:mt-1 leading-none" 
-                             :class="dockerAgg.total > 0 ? (dockerAgg.online === dockerAgg.total ? 'text-neon-green' : (dockerAgg.online > 0 ? 'text-amber-500' : 'text-red-500')) : 'text-amber-500 animate-pulse'" 
+                <!-- DYNAMIC HUD: DOCKER FLEET -->
+                <div x-show="hasPriority('docker')" class="hud-card rounded-xl p-5 xl:flex-1 border-b-2 border-b-neon-green flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-[10px] font-black text-zinc-500 tracking-[0.2em] uppercase">Docker Fleet</h3>
+                        <div class="text-3xl font-black font-mono mt-2 leading-none"
+                             :class="dockerAgg.total > 0 ? (dockerAgg.online === dockerAgg.total ? 'text-neon-green' : (dockerAgg.online > 0 ? 'text-amber-400' : 'text-red-500')) : 'text-amber-400 animate-pulse'"
                              x-text="dockerAgg.total > 0 ? (dockerAgg.online + ' / ' + dockerAgg.total + ' LIVE') : 'AWAITING DATA'"></div>
                     </div>
-                    <div class="hidden md:block mt-auto font-mono text-xs lg:text-sm uppercase font-black text-zinc-500 pt-6" x-show="dockerAgg.total > 0">
+                    <div class="mt-5 pt-3 border-t border-zinc-800/60 font-mono text-[11px] uppercase font-bold text-zinc-400" x-show="dockerAgg.total > 0">
                         Containers Mapped: <span class="text-white" x-text="dockerAgg.total"></span>
                     </div>
                 </div>
 
-                <!-- DYNAMIC HUD 5: GAME FLEET -->
-                <div x-show="hasPriority('games')" class="flex-1 w-full xl:w-auto p-4 md:p-6 lg:p-8 flex flex-col justify-between relative overflow-hidden">
-                    <div class="flex justify-between items-center md:items-start md:block">
-                        <h2 class="text-[10px] lg:text-xs 2xl:text-sm font-black text-zinc-500 tracking-[0.2em] uppercase mb-0 md:mb-1">Game Fleet</h2>
-                        <div class="text-xl md:text-3xl lg:text-4xl font-black font-mono mt-0 md:mt-1 leading-none" 
-                             :class="gameAgg.total > 0 ? (gameAgg.online === gameAgg.total ? 'text-neon-green' : (gameAgg.online > 0 ? 'text-amber-500' : 'text-red-500')) : 'text-amber-500 animate-pulse'" 
+                <!-- DYNAMIC HUD: GAME FLEET -->
+                <div x-show="hasPriority('games')" class="hud-card rounded-xl p-5 xl:flex-1 border-b-2 border-b-neon-green flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-[10px] font-black text-zinc-500 tracking-[0.2em] uppercase">Game Fleet</h3>
+                        <div class="text-3xl font-black font-mono mt-2 leading-none"
+                             :class="gameAgg.total > 0 ? (gameAgg.online === gameAgg.total ? 'text-neon-green' : (gameAgg.online > 0 ? 'text-amber-400' : 'text-red-500')) : 'text-amber-400 animate-pulse'"
                              x-text="gameAgg.total > 0 ? (gameAgg.online + ' / ' + gameAgg.total + ' ONLINE') : 'AWAITING DATA'"></div>
                     </div>
-                    <div class="hidden md:block mt-auto font-mono text-xs lg:text-sm uppercase font-black text-zinc-500 pt-6" x-show="gameAgg.total > 0">
-                        Active Nodes: <span class="text-white" x-text="gameAgg.online"></span>
+                    <div class="mt-5 pt-3 border-t border-zinc-800/60 font-mono text-[11px] uppercase font-bold text-zinc-400" x-show="gameAgg.total > 0">
+                        Active Servers: <span class="text-white" x-text="gameAgg.online"></span>
                     </div>
                 </div>
-                
-                <!-- DYNAMIC HUD 6: MEDIA FLEET -->
-                <div x-show="hasPriority('media')" class="flex-1 w-full xl:w-auto p-4 md:p-6 lg:p-8 flex flex-col justify-between relative overflow-hidden">
-                    <div class="flex justify-between items-center md:items-start md:block">
-                        <h2 class="text-[10px] lg:text-xs 2xl:text-sm font-black text-zinc-500 tracking-[0.2em] uppercase mb-0 md:mb-1">Media Fleet</h2>
-                        <div class="text-xl md:text-3xl lg:text-4xl font-black font-mono mt-0 md:mt-1 text-neon-purple drop-shadow-[0_0_15px_rgba(176,38,255,0.4)] leading-none" 
+
+                <!-- DYNAMIC HUD: MEDIA FLEET -->
+                <div x-show="hasPriority('media')" class="hud-card rounded-xl p-5 xl:flex-1 border-b-2 border-b-neon-purple flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-[10px] font-black text-zinc-500 tracking-[0.2em] uppercase">Media Fleet</h3>
+                        <div class="text-2xl lg:text-3xl font-black font-mono mt-2 text-neon-purple leading-none"
                              x-text="mediaAgg.online > 0 ? 'ONLINE & ACTIVE' : (mediaAgg.total > 0 ? 'IDLE / READY' : 'AWAITING DATA')"></div>
                     </div>
-                    <div class="hidden md:block mt-auto font-mono text-xs lg:text-sm uppercase font-black text-zinc-500 pt-6" x-show="mediaAgg.total > 0">
-                        Media Servers Tracked: <span class="text-white" x-text="mediaAgg.total"></span>
+                    <div class="mt-5 pt-3 border-t border-zinc-800/60 font-mono text-[11px] uppercase font-bold text-zinc-400" x-show="mediaAgg.total > 0">
+                        Media Servers: <span class="text-white" x-text="mediaAgg.total"></span>
                     </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- MOBILE STICKY FILTER & SEARCH BAR          -->
+            <!-- ========================================== -->
+            <div x-show="!isDisplayMode" class="md:hidden sticky top-[-0.875rem] z-30 bg-black/95 backdrop-blur-xl border-b border-zinc-800/80 -mx-3.5 px-3.5 py-2.5 flex flex-col gap-2">
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                    <button @click="activeView = 'overview'" class="px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap border" :class="activeView === 'overview' ? 'bg-[#39ff14]/15 text-[#39ff14] border-[#39ff14]/70' : 'bg-zinc-900/60 text-zinc-400 border-zinc-800'">Overview</button>
+                    <button @click="activeView = 'compute'" class="px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap border" :class="activeView === 'compute' ? 'bg-[#39ff14]/15 text-[#39ff14] border-[#39ff14]/70' : 'bg-zinc-900/60 text-zinc-400 border-zinc-800'">Compute</button>
+                    <button @click="activeView = 'storage'" class="px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap border" :class="activeView === 'storage' ? 'bg-[#39ff14]/15 text-[#39ff14] border-[#39ff14]/70' : 'bg-zinc-900/60 text-zinc-400 border-zinc-800'">Storage</button>
+                    <button @click="activeView = 'apps'" class="px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap border" :class="activeView === 'apps' ? 'bg-[#39ff14]/15 text-[#39ff14] border-[#39ff14]/70' : 'bg-zinc-900/60 text-zinc-400 border-zinc-800'">Apps &amp; Net</button>
+                    <button @click="activeView = 'games'" class="px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap border" :class="activeView === 'games' ? 'bg-[#39ff14]/15 text-[#39ff14] border-[#39ff14]/70' : 'bg-zinc-900/60 text-zinc-400 border-zinc-800'">Games</button>
+                    <button @click="activeView = 'dormant'" class="px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap border" :class="activeView === 'dormant' ? 'bg-white/10 text-white border-white/60' : 'bg-zinc-900/60 text-zinc-400 border-zinc-800'">Dormant</button>
+                </div>
+                <div x-show="activeView !== 'dormant'" class="relative">
+                    <input type="text" x-model="searchQuery" placeholder="Filter nodes..." class="dark-input w-full rounded-lg py-1.5 pl-3 pr-8 text-xs font-mono">
+                    <button x-show="searchQuery" @click="searchQuery = ''" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 text-sm leading-none">&times;</button>
                 </div>
             </div>
 
-            <!-- ========================================== -->
-            <!-- MOBILE STICKY FILTER BAR (Hidden Desktop)  -->
-            <!-- top-[-1rem] negates the pt-4 on the parent -->
-            <!-- ========================================== -->
-            <div x-show="!isDisplayMode" class="md:hidden sticky top-[-1rem] z-40 bg-[#000000]/95 backdrop-blur-xl border-b border-zinc-800/80 -mx-4 px-4 py-3 mb-6 flex gap-2 overflow-x-auto custom-scroll shadow-lg">
-                <button @click="activeView = 'overview'; scrollToGrid()" class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-all border" :class="activeView === 'overview' ? 'bg-[#39ff14]/15 text-[#39ff14] border-[#39ff14]' : 'bg-zinc-900/50 text-zinc-500 border-zinc-800 hover:text-zinc-300'">Fleet Overview</button>
-                <button @click="activeView = 'compute'; scrollToGrid()" class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-all border" :class="activeView === 'compute' ? 'bg-[#39ff14]/15 text-[#39ff14] border-[#39ff14]' : 'bg-zinc-900/50 text-zinc-500 border-zinc-800 hover:text-zinc-300'">Compute & VMs</button>
-                <button @click="activeView = 'storage'; scrollToGrid()" class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-all border" :class="activeView === 'storage' ? 'bg-[#39ff14]/15 text-[#39ff14] border-[#39ff14]' : 'bg-zinc-900/50 text-zinc-500 border-zinc-800 hover:text-zinc-300'">Storage Arrays</button>
-                <button @click="activeView = 'apps'; scrollToGrid()" class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-all border" :class="activeView === 'apps' ? 'bg-[#39ff14]/15 text-[#39ff14] border-[#39ff14]' : 'bg-zinc-900/50 text-zinc-500 border-zinc-800 hover:text-zinc-300'">Apps & Network</button>
-                <button @click="activeView = 'games'; scrollToGrid()" class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-all border" :class="activeView === 'games' ? 'bg-[#39ff14]/15 text-[#39ff14] border-[#39ff14]' : 'bg-zinc-900/50 text-zinc-500 border-zinc-800 hover:text-zinc-300'">Game Fleet</button>
-                <button @click="activeView = 'dormant'; scrollToGrid()" class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-all border" :class="activeView === 'dormant' ? 'bg-white/10 text-white border-white' : 'bg-zinc-900/50 text-zinc-500 border-zinc-800 hover:text-zinc-300'">Dormant</button>
-            </div>
+            <div id="grid-top" class="scroll-mt-16 md:scroll-mt-6 -mt-5"></div>
 
-            <!-- DYNAMIC TABBED CONTENT GRID ANCHOR -->
-            <div id="grid-top" class="scroll-mt-16 md:scroll-mt-6"></div>
-
-            <!-- DYNAMIC ACTIVE ALERTS ROW (Permanent Anchorage) -->
-            <div x-show="activeAlerts.length > 0" x-transition class="flex flex-col mb-6 md:mb-10 shrink-0 bg-red-950/30 p-4 md:p-5 rounded-xl border-t border-b border-red-900/50 shadow-[0_10px_30px_rgba(239,68,68,0.1)]">
-                <h3 class="text-xs md:text-sm font-black text-red-500 uppercase tracking-[0.25em] mb-4 md:mb-5 flex items-center gap-2 alert-header">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                    CRITICAL INFRASTRUCTURE ALERTS
-                </h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-6">
-                    <template x-for="t in activeAlerts" :key="'alert-' + t.entity_name">
-                        <div class="glass-panel rounded-xl p-4 md:p-6 flex flex-col justify-between transition-all min-h-[auto] md:min-h-[180px] relative overflow-hidden"
-                             :class="{ 
-                                 'status-pulse-red bg-red-950/60 border-red-500/60': t.status === 'stopped' && !isVerifying(t), 
-                                 'status-pulse-amber bg-amber-950/60 border-amber-500/60': t.status === 'stopped' && isVerifying(t),
-                                 'bg-black/95 border-zinc-700 shadow-xl': t.status === 'running' 
-                             }">
-                            
-                            <div class="flex justify-between items-center md:items-start mb-0 md:mb-2 z-10">
-                                <div class="truncate w-full">
-                                    <h4 class="font-black text-white text-base md:text-xl uppercase tracking-wider truncate drop-shadow" x-text="t.entity_name"></h4>
-                                    <div class="hidden md:flex flex-wrap items-center gap-2 mt-1.5">
-                                        <div class="text-[10px] 2xl:text-xs font-mono font-black tracking-widest uppercase px-2 py-0.5 rounded inline-block border"
-                                             :class="{
-                                                 'bg-red-900/30 text-red-400 border-red-500/30': t.status === 'stopped' && !isVerifying(t),
-                                                 'bg-amber-900/30 text-amber-500 border-amber-500/30': t.status === 'stopped' && isVerifying(t),
-                                                 'bg-amber-900/30 text-amber-500 border-amber-500/30': t.status === 'running'
-                                             }"
-                                             x-text="t.status === 'stopped' ? (isVerifying(t) ? 'VERIFYING OUTAGE' : 'OFFLINE') : 'CAPACITY WARNING'"></div>
-                                        <div x-show="t.parent_uid" class="text-[9px] 2xl:text-[10px] font-mono font-bold text-amber-300 uppercase tracking-widest px-2 py-0.5 rounded bg-amber-900/30 border border-amber-500/30 shadow-inner">
-                                            🔗 STACK: <span x-text="t.stack_group"></span>
-                                        </div>
-                                        <div x-show="!t.parent_uid" class="text-[9px] 2xl:text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-widest px-2 py-0.5 rounded bg-black/50 border border-zinc-700/50" x-text="t.location || 'LOCAL'"></div>
-                                    </div>
+            <!-- ========================================== -->
+            <!-- SECONDARY HOSTS STRIP (Multi-Host Only)    -->
+            <!-- ========================================== -->
+            <section x-show="secondaryHosts.length > 0 && (activeView === 'overview' || activeView === 'compute')" x-transition class="shrink-0">
+                <div class="flex items-center justify-between mb-2.5">
+                    <h3 class="text-[10px] font-black text-zinc-500 uppercase tracking-[0.22em]">Additional Host Nodes</h3>
+                    <span class="text-[10px] font-mono text-zinc-600" x-text="secondaryHosts.length + ' node(s)'"></span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                    <template x-for="h in secondaryHosts" :key="'host-' + h.uid">
+                        <div class="card-nominal rounded-xl px-4 py-3.5 flex items-center justify-between gap-4 border-l-2 border-l-neon-green/70">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-neon-green shrink-0"></span>
+                                    <h4 class="font-black text-white text-sm uppercase tracking-wider truncate" x-text="h.entity_name"></h4>
                                 </div>
-                                
-                                <!-- Mobile Badge Alternative -->
-                                <div class="md:hidden shrink-0 ml-3">
-                                    <div class="text-[9px] font-mono font-black tracking-widest uppercase px-2 py-1 rounded border"
-                                         :class="{
-                                             'bg-red-900/30 text-red-400 border-red-500/30': t.status === 'stopped' && !isVerifying(t),
-                                             'bg-amber-900/30 text-amber-500 border-amber-500/30': t.status === 'stopped' && isVerifying(t),
-                                             'bg-amber-900/30 text-amber-500 border-amber-500/30': t.status === 'running'
-                                         }"
-                                         x-text="t.status === 'stopped' ? (isVerifying(t) ? 'VERIFYING' : 'OFFLINE') : 'WARNING'"></div>
+                                <div class="text-[10px] font-mono text-zinc-500 mt-1 flex items-center gap-2">
+                                    <span>HOST</span>
+                                    <span x-show="getHostUptime(h.uid) > 0" x-text="'· UP ' + formatUptime(getHostUptime(h.uid))"></span>
                                 </div>
                             </div>
-
-                            <!-- Offline RCA Context -->
-                            <div x-show="t.status === 'stopped'" class="flex-1 flex flex-col justify-center md:items-center rounded-lg md:border mt-2 md:mt-4 md:p-3 z-10"
-                                 :class="isVerifying(t) ? 'md:bg-amber-950/50 md:border-amber-500/30' : 'md:bg-red-950/50 md:border-red-500/30'">
-                                <div class="text-[10px] md:text-xs font-black uppercase tracking-widest mb-0.5 md:mb-1.5"
-                                     :class="isVerifying(t) ? 'text-amber-500' : 'text-red-500'"
-                                     x-text="isVerifying(t) ? 'AWAITING CONFIRMATION PINGS' : (t.parent_uid ? 'Isolated Service Fault' : 'Hardware / Node Failure')"></div>
-                                <div class="font-mono text-xs md:text-sm font-bold"
-                                     :class="isVerifying(t) ? 'text-amber-300' : 'text-red-300'"
-                                     x-text="isVerifying(t) ? 'Validating state...' : 'Down for: ' + formatTime(t.down_since)"></div>
-                            </div>
-
-                            <!-- Mobile Dense Metrics (Running Alerts) -->
-                            <div x-show="t.status === 'running'" class="md:hidden mt-3 text-[10px] font-mono font-bold flex flex-wrap gap-x-3 gap-y-1 z-10">
-                                <template x-if="['host', 'vm', 'lxc', 'game'].includes(t.entity_type)">
-                                    <span class="text-zinc-400">CPU: <span class="text-red-400" x-text="Math.round(t.cpu_usage || 0) + '%'"></span></span>
-                                </template>
-                                <template x-if="['host', 'vm', 'lxc', 'game'].includes(t.entity_type)">
-                                    <span class="text-zinc-400">RAM: <span class="text-white" x-text="(t.mem_used || 0).toFixed(1) + 'G'"></span></span>
-                                </template>
-                                <template x-if="t.entity_type === 'storage'">
-                                    <span class="text-zinc-400">DSK: <span class="text-red-400" x-text="((t.disk_used / Math.max(t.disk_total, 1)) * 100).toFixed(1) + '%'"></span></span>
-                                </template>
-                            </div>
-
-                            <!-- Desktop Capacity Metrics -->
-                            <div x-show="t.status === 'running'" class="hidden md:flex justify-around items-end flex-1 pb-2 pt-4 z-10">
-                                <template x-if="['host', 'vm', 'lxc', 'game'].includes(t.entity_type)">
-                                    <div class="flex flex-col items-center">
-                                        <div class="dial w-16 h-16 md:w-20 md:h-20 bg-black mb-2 shadow-lg border border-zinc-900" :style="getDialGradient(t.cpu_usage || 0, getCpuColor(t.cpu_usage, t.cpu_threshold))">
-                                            <span class="relative z-10 text-sm md:text-base font-mono font-bold text-white drop-shadow-md" x-text="Math.round(t.cpu_usage || 0) + '%'"></span>
-                                        </div>
-                                        <span class="text-[10px] md:text-xs font-black text-zinc-500 tracking-widest uppercase">CPU</span>
-                                    </div>
-                                </template>
-
-                                <template x-if="['host', 'vm', 'lxc', 'game'].includes(t.entity_type)">
-                                    <div class="flex flex-col items-center">
-                                        <div class="dial w-16 h-16 md:w-20 md:h-20 bg-black mb-2 shadow-lg border border-zinc-900" :style="getDialGradient((t.mem_used / Math.max(t.mem_total, 1)) * 100, getRamColor((t.mem_used / Math.max(t.mem_total, 1)) * 100, t.mem_threshold))">
-                                            <span class="relative z-10 text-xs md:text-sm font-mono font-bold text-white drop-shadow-md" x-text="(t.mem_used || 0).toFixed(1) + 'G'"></span>
-                                        </div>
-                                        <span class="text-[10px] md:text-xs font-black text-zinc-500 tracking-widest uppercase">RAM</span>
-                                    </div>
-                                </template>
-
-                                <template x-if="t.entity_type === 'storage'">
-                                    <div class="w-full flex flex-col justify-end h-full px-2">
-                                        <div class="flex justify-between items-end text-[10px] md:text-xs font-black text-zinc-500 uppercase tracking-widest mb-2">
-                                            <span>Usage</span>
-                                            <span class="text-xl font-mono leading-none text-red-500" x-text="((t.disk_used / Math.max(t.disk_total, 1)) * 100).toFixed(1) + '%'"></span>
-                                        </div>
-                                        <div class="w-full bg-black/60 rounded-full h-3 md:h-4 overflow-hidden border border-zinc-800 shadow-inner">
-                                            <div class="h-full rounded-full transition-all duration-1000 shadow-[0_0_10px_rgba(239,68,68,0.4)] bg-red-500" 
-                                                 :style="`width: ${(t.disk_used / Math.max(t.disk_total, 1)) * 100}%`"></div>
-                                        </div>
-                                        <div class="text-[10px] md:text-xs text-right font-mono font-bold text-zinc-400 mt-2" x-text="formatStorage(t.disk_used) + ' / ' + formatStorage(t.disk_total)"></div>
-                                    </div>
-                                </template>
-                            </div>
-                            
-                            <div x-show="t.status === 'running' && getSparklinePoints(t)" class="absolute bottom-0 left-0 w-full h-20 opacity-30 pointer-events-none z-0">
-                                <svg class="w-full h-full" viewBox="0 0 100 30" preserveAspectRatio="none">
-                                    <polyline fill="none" stroke="#ef4444" stroke-width="1.5" :points="getSparklinePoints(t)"></polyline>
-                                </svg>
+                            <div class="flex items-center gap-4 font-mono text-xs shrink-0">
+                                <div class="text-right">
+                                    <div class="text-[9px] text-zinc-500 uppercase">CPU</div>
+                                    <div class="font-bold text-white" x-text="formatCpu(h.cpu_usage)"></div>
+                                </div>
+                                <div class="text-right" x-show="(h.mem_total || 0) > 0">
+                                    <div class="text-[9px] text-zinc-500 uppercase">RAM</div>
+                                    <div class="font-bold text-white" x-text="(h.mem_used || 0).toFixed(1) + 'G'"></div>
+                                </div>
+                                <div class="text-right hidden sm:block" x-show="(h.disk_total || 0) > 0">
+                                    <div class="text-[9px] text-zinc-500 uppercase">ROOT</div>
+                                    <div class="font-bold text-white" x-text="Math.round(((h.disk_used || 0) / Math.max(h.disk_total, 1)) * 100) + '%'"></div>
+                                </div>
                             </div>
                         </div>
                     </template>
                 </div>
-            </div>
+            </section>
 
-            <!-- DYNAMIC TABBED CONTENT GRID -->
-            <div class="flex-1 flex flex-col min-h-0">
-                
-                <!-- Display when looking at Dormant Infrastructure -->
-                <div x-show="activeView === 'dormant'" class="flex flex-col h-full">
+            <!-- ========================================== -->
+            <!-- ACTIVE ALERTS ROW                          -->
+            <!-- ========================================== -->
+            <section x-show="activeAlerts.length > 0" x-transition class="flex flex-col shrink-0 bg-red-950/30 p-4 md:p-5 rounded-xl border border-red-900/50 shadow-[0_10px_30px_rgba(239,68,68,0.1)]">
+                <h3 class="text-xs md:text-sm font-black text-red-500 uppercase tracking-[0.22em] mb-3.5 flex items-center gap-2 alert-header">
+                    <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    CRITICAL INFRASTRUCTURE ALERTS (<span x-text="activeAlerts.length"></span>)
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4">
+                    <template x-for="t in activeAlerts" :key="'alert-' + t.uid">
+                        <div class="glass-panel rounded-xl p-4 md:p-5 flex flex-col justify-between transition-all md:min-h-[170px] relative overflow-hidden"
+                             :class="{
+                                 'status-pulse-red bg-red-950/60 border-red-500/60': t.status === 'stopped' && !isVerifying(t),
+                                 'status-pulse-amber bg-amber-950/60 border-amber-500/60': t.status === 'stopped' && isVerifying(t),
+                                 'bg-black/95 border-amber-500/50 shadow-xl': t.status === 'running'
+                             }">
+
+                            <div class="flex justify-between items-start gap-2 z-10">
+                                <div class="min-w-0">
+                                    <h4 class="font-black text-white text-sm md:text-base uppercase tracking-wider truncate" x-text="t.entity_name"></h4>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                        <span class="text-[9px] font-mono font-black tracking-widest uppercase px-2 py-0.5 rounded border"
+                                              :class="{
+                                                  'bg-red-900/30 text-red-400 border-red-500/30': t.status === 'stopped' && !isVerifying(t),
+                                                  'bg-amber-900/30 text-amber-400 border-amber-500/30': (t.status === 'stopped' && isVerifying(t)) || t.status === 'running'
+                                              }"
+                                              x-text="t.status === 'stopped' ? (isVerifying(t) ? 'VERIFYING' : 'OFFLINE') : 'THRESHOLD'"></span>
+                                        <span x-show="t.parent_uid && t.stack_group" class="text-[9px] font-mono font-bold text-amber-300 uppercase px-2 py-0.5 rounded bg-amber-900/25 border border-amber-500/30">
+                                            🔗 <span x-text="t.stack_group"></span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Offline Context -->
+                            <div x-show="t.status === 'stopped'" class="mt-3 p-2.5 rounded-lg border z-10"
+                                 :class="isVerifying(t) ? 'bg-amber-950/40 border-amber-500/30' : 'bg-red-950/40 border-red-500/30'">
+                                <div class="text-[10px] font-black uppercase tracking-wider"
+                                     :class="isVerifying(t) ? 'text-amber-400' : 'text-red-400'"
+                                     x-text="isVerifying(t) ? 'Confirming Outage...' : (t.parent_uid ? 'Isolated Service Fault' : 'Host / Node Failure')"></div>
+                                <div class="font-mono text-xs font-bold mt-0.5"
+                                     :class="isVerifying(t) ? 'text-amber-200' : 'text-red-200'"
+                                     x-text="isVerifying(t) ? 'Validating state...' : 'Down for ' + formatTime(t.down_since)"></div>
+                            </div>
+
+                            <!-- Running Threshold Alert Metrics -->
+                            <div x-show="t.status === 'running'" class="flex justify-around items-end flex-1 pt-3 z-10">
+                                <template x-if="['host', 'vm', 'lxc', 'game'].includes(t.entity_type)">
+                                    <div class="flex flex-col items-center">
+                                        <div class="dial w-14 h-14 md:w-16 md:h-16 bg-black mb-1.5 border border-zinc-800" :style="getDialGradient(t.cpu_usage || 0, getCpuColor(t.cpu_usage, t.cpu_threshold))">
+                                            <span class="relative z-10 text-xs font-mono font-bold text-white" x-text="formatCpu(t.cpu_usage)"></span>
+                                        </div>
+                                        <span class="text-[9px] font-black text-zinc-500 tracking-widest uppercase">CPU</span>
+                                    </div>
+                                </template>
+                                <template x-if="['host', 'vm', 'lxc', 'game'].includes(t.entity_type)">
+                                    <div class="flex flex-col items-center">
+                                        <div class="dial w-14 h-14 md:w-16 md:h-16 bg-black mb-1.5 border border-zinc-800" :style="getDialGradient((t.mem_used / Math.max(t.mem_total, 1)) * 100, getRamColor((t.mem_used / Math.max(t.mem_total, 1)) * 100, t.mem_threshold))">
+                                            <span class="relative z-10 text-[11px] font-mono font-bold text-white" x-text="(t.mem_used || 0).toFixed(1) + 'G'"></span>
+                                        </div>
+                                        <span class="text-[9px] font-black text-zinc-500 tracking-widest uppercase">RAM</span>
+                                    </div>
+                                </template>
+                                <template x-if="t.entity_type === 'storage'">
+                                    <div class="w-full px-1">
+                                        <div class="flex justify-between items-end text-[10px] font-black text-zinc-400 uppercase mb-1.5">
+                                            <span>Disk</span>
+                                            <span class="text-base font-mono text-red-400" x-text="((t.disk_used / Math.max(t.disk_total, 1)) * 100).toFixed(1) + '%'"></span>
+                                        </div>
+                                        <div class="w-full bg-black/60 rounded-full h-2.5 overflow-hidden border border-zinc-800">
+                                            <div class="h-full rounded-full bg-red-500" :style="`width: ${Math.min((t.disk_used / Math.max(t.disk_total, 1)) * 100, 100)}%`"></div>
+                                        </div>
+                                        <div class="text-[10px] text-right font-mono text-zinc-400 mt-1" x-text="formatStorage(t.disk_used) + ' / ' + formatStorage(t.disk_total)"></div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- MAIN SENSOR GRID                           -->
+            <!-- ========================================== -->
+            <section class="flex-1 flex flex-col min-h-0">
+
+                <!-- DORMANT / PAUSED VIEW -->
+                <div x-show="activeView === 'dormant'" class="flex flex-col">
                     <div x-show="pausedTargets.length === 0" class="text-center text-zinc-600 font-mono text-xs mt-10 uppercase tracking-widest">
                         No dormant or paused infrastructure.
                     </div>
-                    
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 md:gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                         <template x-for="t in pausedTargets" :key="'paused-' + t.uid">
-                            <div class="status-paused rounded-xl p-4 md:p-5 flex flex-col justify-between border">
-                                <h4 class="font-black text-zinc-400 text-sm uppercase tracking-wider truncate mb-2 md:mb-3" x-text="t.entity_name"></h4>
+                            <div class="status-paused rounded-xl p-4 flex flex-col justify-between border">
+                                <h4 class="font-black text-zinc-400 text-sm uppercase tracking-wider truncate mb-2.5" x-text="t.entity_name"></h4>
                                 <div class="flex justify-between items-center">
-                                    <span class="text-[10px] font-mono font-black text-zinc-500 uppercase tracking-widest" x-text="t.entity_type"></span>
-                                    <span class="text-[9px] font-mono font-bold text-zinc-600 uppercase tracking-widest px-2 py-0.5 rounded bg-black border border-zinc-800">PAUSED</span>
+                                    <span class="text-[10px] font-mono font-bold text-zinc-500 uppercase" x-text="t.entity_type"></span>
+                                    <span class="text-[9px] font-mono font-bold text-zinc-500 uppercase px-2 py-0.5 rounded bg-black border border-zinc-800">PAUSED</span>
                                 </div>
                             </div>
                         </template>
                     </div>
                 </div>
 
-                <!-- Display when looking at Active Tabs (Overview, Compute, Storage, etc) -->
-                <div x-show="activeView !== 'dormant'" class="flex flex-col h-full">
+                <!-- ACTIVE TARGETS GRID -->
+                <div x-show="activeView !== 'dormant'" class="flex flex-col">
                     <div x-show="filteredTargets.length === 0" class="text-center text-zinc-600 font-mono text-xs mt-10 uppercase tracking-widest">
-                        No active infrastructure in this category.
+                        No active infrastructure matches this view.
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4">
                         <template x-for="t in filteredTargets" :key="t.uid">
-                            <div class="card-nominal rounded-xl p-4 md:p-6 flex flex-col justify-between transition-all min-h-[auto] md:min-h-[170px] relative overflow-hidden shadow-lg"
+                            <div class="card-nominal rounded-xl p-3.5 md:p-5 flex flex-col justify-between md:min-h-[160px] relative overflow-hidden"
                                  :class="t.status === 'stopped' ? 'opacity-60 grayscale-[50%] border-red-900/30' : ''">
-                                
-                                <div class="flex justify-between items-center md:items-start mb-0 md:mb-2 z-10">
-                                    <div class="truncate w-full flex justify-between items-center md:block">
-                                        <h4 class="font-black text-white/90 text-base md:text-xl uppercase tracking-wider truncate drop-shadow" x-text="t.entity_name"></h4>
-                                        <div class="hidden md:flex flex-wrap items-center gap-2 mt-1.5">
-                                            <!-- Dynamic Badge Fix -->
-                                            <div class="text-[10px] 2xl:text-xs font-mono font-black tracking-widest uppercase px-2 py-0.5 rounded inline-block border"
-                                                 :class="t.status === 'running' ? 'bg-[#39ff14]/5 text-neon-green/80 border-neon-green/20' : 'bg-red-950/30 text-red-500/80 border-red-900/50'"
-                                                 x-text="t.status === 'running' ? 'ONLINE' : 'OFFLINE'"></div>
-                                            
-                                            <!-- RCA Badge -->
-                                            <div x-show="t.parent_uid" class="text-[9px] 2xl:text-[10px] font-mono font-bold text-neon-purple uppercase tracking-widest px-2 py-0.5 rounded bg-neon-purple/10 border border-neon-purple/30 shadow-inner">
-                                                🔗 STACK: <span x-text="t.stack_group"></span>
-                                            </div>
-                                            <div x-show="!t.parent_uid" class="text-[9px] 2xl:text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-widest px-2 py-0.5 rounded bg-black/40 border border-zinc-800/50" x-text="t.location || 'LOCAL'"></div>
+
+                                <!-- Card Header -->
+                                <div class="flex justify-between items-start gap-2 z-10">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-2 h-2 rounded-full shrink-0" :class="t.status === 'running' ? 'bg-neon-green shadow-[0_0_6px_rgba(57,255,20,0.6)]' : 'bg-red-500'"></span>
+                                            <h4 class="font-black text-white/95 text-sm md:text-base uppercase tracking-wide truncate" x-text="t.entity_name"></h4>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                            <span class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-black/50 border border-zinc-800 text-zinc-400" x-text="t.entity_type"></span>
+                                            <span x-show="t.parent_uid && t.stack_group" class="text-[9px] font-mono font-bold text-neon-purple uppercase px-1.5 py-0.5 rounded bg-neon-purple/10 border border-neon-purple/30 truncate max-w-[140px]">
+                                                🔗 <span x-text="t.stack_group"></span>
+                                            </span>
+                                            <span x-show="!t.parent_uid && t.location && t.location !== 'Local'" class="text-[9px] font-mono font-bold text-zinc-500 uppercase px-1.5 py-0.5 rounded bg-black/40 border border-zinc-800/60" x-text="t.location"></span>
                                         </div>
                                     </div>
-                                    <!-- Mobile Status Dot Fix -->
-                                    <div class="md:hidden shrink-0 ml-3">
-                                        <div class="w-3 h-3 rounded-full"
-                                             :class="t.status === 'running' ? 'bg-[#39ff14] shadow-[0_0_8px_rgba(57,255,20,0.6)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]'"></div>
-                                    </div>
+                                    <span class="hidden md:inline-block text-[9px] font-mono font-black uppercase px-2 py-0.5 rounded border shrink-0"
+                                          :class="t.status === 'running' ? 'bg-[#39ff14]/5 text-neon-green/90 border-neon-green/25' : 'bg-red-950/40 text-red-400 border-red-900/50'"
+                                          x-text="t.status === 'running' ? 'ONLINE' : 'OFFLINE'"></span>
                                 </div>
 
-                                <!-- Mobile Dense Text View -->
-                                <div class="md:hidden flex flex-wrap gap-x-4 gap-y-1 text-[10px] font-mono font-bold mt-2 z-10 opacity-90">
-                                    <template x-if="['host', 'vm', 'lxc', 'game'].includes(t.entity_type)">
-                                        <span class="text-zinc-500">CPU: <span class="text-white" x-text="Math.round(t.cpu_usage || 0) + '%'"></span></span>
-                                    </template>
-                                    <template x-if="['host', 'vm', 'lxc', 'game'].includes(t.entity_type)">
-                                        <span class="text-zinc-500">RAM: <span class="text-white" x-text="(t.mem_used || 0).toFixed(1) + 'G'"></span></span>
+                                <!-- Mobile Compact Inline Metrics -->
+                                <div class="md:hidden flex items-center justify-between mt-3 pt-2.5 border-t border-zinc-800/50 text-[11px] font-mono font-bold z-10">
+                                    <template x-if="['vm', 'lxc', 'game'].includes(t.entity_type)">
+                                        <div class="flex items-center gap-3 w-full">
+                                            <span class="text-zinc-500">CPU <span class="text-white" x-text="formatCpu(t.cpu_usage)"></span></span>
+                                            <span class="text-zinc-500">RAM <span class="text-white" x-text="(t.mem_used || 0).toFixed(1) + 'G'"></span></span>
+                                        </div>
                                     </template>
                                     <template x-if="t.entity_type === 'storage'">
-                                        <span class="text-zinc-500">USE: <span class="text-white" x-text="((t.disk_used / Math.max(t.disk_total, 1)) * 100).toFixed(1) + '%'"></span></span>
+                                        <div class="flex items-center gap-3 w-full">
+                                            <div class="flex-1 bg-black/70 rounded-full h-2 overflow-hidden border border-zinc-800">
+                                                <div class="h-full rounded-full" :style="`width: ${Math.min((t.disk_used / Math.max(t.disk_total, 1)) * 100, 100)}%; background: ${getRamColor((t.disk_used / Math.max(t.disk_total, 1)) * 100, t.mem_threshold)}`"></div>
+                                            </div>
+                                            <span class="text-white shrink-0" x-text="((t.disk_used / Math.max(t.disk_total, 1)) * 100).toFixed(1) + '%'"></span>
+                                        </div>
                                     </template>
                                     <template x-if="t.entity_type === 'network' || t.entity_type === 'http'">
-                                        <span class="text-zinc-500">PING: <span class="text-neon-green" x-text="(t.ping_ms || 0).toFixed(0) + 'ms'"></span></span>
+                                        <span class="text-zinc-500">LATENCY <span :class="t.entity_type === 'http' ? 'text-cyan-400' : 'text-neon-green'" x-text="(t.ping_ms || 0).toFixed(0) + 'ms'"></span></span>
+                                    </template>
+                                    <template x-if="t.entity_type === 'app'">
+                                        <span class="text-neon-purple uppercase tracking-widest text-[10px]">Service Active</span>
                                     </template>
                                 </div>
 
-                                <!-- Desktop Dials & Charts -->
-                                <div class="hidden md:flex justify-around items-end flex-1 pb-1 pt-4 z-10">
-                                    <template x-if="['host', 'vm', 'lxc', 'game'].includes(t.entity_type)">
-                                        <div class="flex flex-col items-center opacity-90">
-                                            <div class="dial w-14 h-14 md:w-16 md:h-16 2xl:w-20 2xl:h-20 bg-black/80 mb-2 border border-zinc-900 shadow-inner" :style="getDialGradient(t.cpu_usage || 0, getCpuColor(t.cpu_usage, t.cpu_threshold))">
-                                                <span class="relative z-10 text-xs md:text-sm 2xl:text-base font-mono font-bold text-white" x-text="Math.round(t.cpu_usage || 0) + '%'"></span>
+                                <!-- Desktop Dials & Metric Displays -->
+                                <div class="hidden md:flex justify-around items-end flex-1 pt-4 z-10">
+                                    <template x-if="['vm', 'lxc', 'game'].includes(t.entity_type)">
+                                        <div class="flex flex-col items-center">
+                                            <div class="dial w-14 h-14 2xl:w-16 2xl:h-16 bg-black/80 mb-1.5 border border-zinc-800 shadow-inner" :style="getDialGradient(t.cpu_usage || 0, getCpuColor(t.cpu_usage, t.cpu_threshold))">
+                                                <span class="relative z-10 text-xs font-mono font-bold text-white" x-text="formatCpu(t.cpu_usage)"></span>
                                             </div>
-                                            <span class="text-[10px] md:text-xs font-black text-zinc-600 tracking-widest uppercase">CPU</span>
+                                            <span class="text-[9px] font-black text-zinc-500 tracking-widest uppercase">CPU</span>
                                         </div>
                                     </template>
 
-                                    <template x-if="['host', 'vm', 'lxc', 'game'].includes(t.entity_type)">
-                                        <div class="flex flex-col items-center opacity-90">
-                                            <div class="dial w-14 h-14 md:w-16 md:h-16 2xl:w-20 2xl:h-20 bg-black/80 mb-2 border border-zinc-900 shadow-inner" :style="getDialGradient((t.mem_used / Math.max(t.mem_total, 1)) * 100, getRamColor((t.mem_used / Math.max(t.mem_total, 1)) * 100, t.mem_threshold))">
-                                                <span class="relative z-10 text-[10px] md:text-xs 2xl:text-sm font-mono font-bold text-white" x-text="(t.mem_used || 0).toFixed(1) + 'G'"></span>
+                                    <template x-if="['vm', 'lxc', 'game'].includes(t.entity_type)">
+                                        <div class="flex flex-col items-center">
+                                            <div class="dial w-14 h-14 2xl:w-16 2xl:h-16 bg-black/80 mb-1.5 border border-zinc-800 shadow-inner" :style="getDialGradient((t.mem_used / Math.max(t.mem_total, 1)) * 100, getRamColor((t.mem_used / Math.max(t.mem_total, 1)) * 100, t.mem_threshold))">
+                                                <span class="relative z-10 text-[11px] font-mono font-bold text-white" x-text="(t.mem_used || 0).toFixed(1) + 'G'"></span>
                                             </div>
-                                            <span class="text-[10px] md:text-xs font-black text-zinc-600 tracking-widest uppercase">RAM</span>
+                                            <span class="text-[9px] font-black text-zinc-500 tracking-widest uppercase">RAM</span>
                                         </div>
                                     </template>
 
                                     <template x-if="t.entity_type === 'storage'">
-                                        <div class="w-full flex flex-col justify-end h-full px-2 opacity-90">
-                                            <div class="flex justify-between items-end text-[10px] md:text-xs font-black text-zinc-600 uppercase tracking-widest mb-2">
+                                        <div class="w-full flex flex-col justify-end px-1">
+                                            <div class="flex justify-between items-end text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">
                                                 <span>Usage</span>
-                                                <span class="text-xl 2xl:text-2xl font-mono leading-none" :style="`color: ${getRamColor((t.disk_used / Math.max(t.disk_total, 1)) * 100, t.mem_threshold)}`" x-text="((t.disk_used / Math.max(t.disk_total, 1)) * 100).toFixed(1) + '%'"></span>
+                                                <span class="text-lg font-mono leading-none" :style="`color: ${getRamColor((t.disk_used / Math.max(t.disk_total, 1)) * 100, t.mem_threshold)}`" x-text="((t.disk_used / Math.max(t.disk_total, 1)) * 100).toFixed(1) + '%'"></span>
                                             </div>
-                                            <div class="w-full bg-black/80 rounded-full h-3 md:h-4 overflow-hidden border border-zinc-900 shadow-inner">
-                                                <div class="h-full rounded-full transition-all duration-1000" 
-                                                     :style="`width: ${(t.disk_used / Math.max(t.disk_total, 1)) * 100}%; background: ${getRamColor((t.disk_used / Math.max(t.disk_total, 1)) * 100, t.mem_threshold)}`"></div>
+                                            <div class="w-full bg-black/80 rounded-full h-2.5 overflow-hidden border border-zinc-800">
+                                                <div class="h-full rounded-full transition-all duration-700" :style="`width: ${Math.min((t.disk_used / Math.max(t.disk_total, 1)) * 100, 100)}%; background: ${getRamColor((t.disk_used / Math.max(t.disk_total, 1)) * 100, t.mem_threshold)}`"></div>
                                             </div>
-                                            <div class="text-[10px] md:text-xs text-right font-mono font-bold text-zinc-500 mt-2" x-text="formatStorage(t.disk_used) + ' / ' + formatStorage(t.disk_total)"></div>
+                                            <div class="text-[10px] text-right font-mono font-bold text-zinc-500 mt-1.5" x-text="formatStorage(t.disk_used) + ' / ' + formatStorage(t.disk_total)"></div>
                                         </div>
                                     </template>
 
                                     <template x-if="t.entity_type === 'network'">
-                                        <div class="w-full bg-black/40 rounded-xl py-4 border border-zinc-800/30 flex flex-col items-center justify-center h-full shadow-inner opacity-90">
-                                            <span class="text-[10px] md:text-xs font-black text-zinc-600 uppercase tracking-widest mb-1.5">Latency</span>
-                                            <span class="text-3xl 2xl:text-4xl font-mono font-black text-neon-green/90" x-text="(t.ping_ms || 0).toFixed(0) + 'ms'"></span>
+                                        <div class="w-full bg-black/35 rounded-lg py-3 border border-zinc-800/40 flex flex-col items-center justify-center">
+                                            <span class="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-1">Latency</span>
+                                            <span class="text-2xl font-mono font-black text-neon-green/90" x-text="(t.ping_ms || 0).toFixed(0) + 'ms'"></span>
                                         </div>
                                     </template>
-                                    
+
                                     <template x-if="t.entity_type === 'http'">
-                                        <div class="w-full bg-black/40 rounded-xl py-4 border border-zinc-800/30 flex flex-col items-center justify-center h-full shadow-inner opacity-90">
-                                            <span class="text-[10px] md:text-xs font-black text-cyan-700 uppercase tracking-widest mb-1.5">Response Time</span>
-                                            <span class="text-3xl 2xl:text-4xl font-mono font-black text-cyan-400/90" x-text="(t.ping_ms || 0).toFixed(0) + 'ms'"></span>
+                                        <div class="w-full bg-black/35 rounded-lg py-3 border border-zinc-800/40 flex flex-col items-center justify-center">
+                                            <span class="text-[9px] font-black text-cyan-600 uppercase tracking-widest mb-1">Response</span>
+                                            <span class="text-2xl font-mono font-black text-cyan-400" x-text="(t.ping_ms || 0).toFixed(0) + 'ms'"></span>
                                         </div>
                                     </template>
 
                                     <template x-if="t.entity_type === 'app'">
-                                        <div class="w-full bg-black/40 rounded-xl py-4 border border-zinc-800/30 flex flex-col items-center justify-center h-full shadow-inner opacity-90">
-                                            <span class="text-[10px] md:text-xs font-black text-zinc-600 uppercase tracking-widest mb-1.5">App Status</span>
-                                            <span class="text-xl 2xl:text-2xl font-mono font-black text-neon-purple/90 uppercase tracking-widest">ACTIVE</span>
+                                        <div class="w-full bg-black/35 rounded-lg py-3 border border-zinc-800/40 flex flex-col items-center justify-center">
+                                            <span class="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-1">Service</span>
+                                            <span class="text-base font-mono font-black text-neon-purple uppercase tracking-widest">ACTIVE</span>
                                         </div>
                                     </template>
                                 </div>
-                                
-                                <div x-show="getSparklinePoints(t)" class="absolute bottom-0 left-0 w-full h-16 opacity-15 pointer-events-none z-0">
+
+                                <!-- Subtle Sparkline -->
+                                <div x-show="getSparklinePoints(t)" class="hidden md:block absolute bottom-0 left-0 w-full h-14 opacity-15 pointer-events-none z-0">
                                     <svg class="w-full h-full" viewBox="0 0 100 30" preserveAspectRatio="none">
                                         <polyline fill="none" :stroke="(t.entity_type === 'network' || t.entity_type === 'http') ? '#39ff14' : 'rgba(255,255,255,0.4)'" stroke-width="1.5" :points="getSparklinePoints(t)"></polyline>
                                     </svg>
@@ -594,14 +648,16 @@
                         </template>
                     </div>
                 </div>
-                
-            </div>
+            </section>
         </div>
-    </div>
+    </main>
 
     <script src="/static/app.js"></script>
 </body>
 </html>
+
+
+
 
 
 

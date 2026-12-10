@@ -1,0 +1,33 @@
+# Git & CI
+.git/
+.github/
+.gitignore
+.git_broken_backup/
+
+# Local runtime data & secrets
+data/
+.env
+.secret.key
+*.db
+*.db-*
+*.db.*
+
+# Python virtualenvs & caches
+.hacknet_env/
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Unused / local dev files
+node_modules/
+package-lock.json
+*.bak
+*.old
+*~
+.DS_Store
+.lgd-nfy0
+image.png
+install.sh
+

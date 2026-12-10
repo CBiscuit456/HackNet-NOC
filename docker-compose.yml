@@ -9,8 +9,14 @@ services:
       - ./data:/app/data
     environment:
       - DB_NAME=/app/data/metrics.db
-      - TZ=Etc/UTC
+      - TZ=${TZ:-Etc/UTC}
     command: uvicorn api:app --host 0.0.0.0 --port 8000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/setup/status', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   noc-collector:
     build: .
@@ -20,13 +26,13 @@ services:
       - ./data:/app/data
     environment:
       - DB_NAME=/app/data/metrics.db
-      - TZ=Etc/UTC
+      - TZ=${TZ:-Etc/UTC}
     command: python collector.py
     depends_on:
-      - noc-api
+      noc-api:
+        condition: service_healthy
 
-      
-
+        
       
       
       

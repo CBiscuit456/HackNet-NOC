@@ -2,12 +2,14 @@
 .hacknet_env/
 .env
 
-# Databases and state files
-metrics.db
-metrics.db-wal
-metrics.db-shm
-metrics.db.bak
-metrics.db.corrupt
+# Runtime data, databases & encryption key
+data/
+.secret.key
+*.db
+*.db-wal
+*.db-shm
+*.db.bak
+*.db.corrupt
 
 # Backups and broken git states
 .git_broken_backup/
@@ -22,3 +24,4 @@ __pycache__/
 # OS/System files
 .DS_Store
 .lgd-nfy0
+
